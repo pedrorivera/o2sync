@@ -34,6 +34,14 @@ o2sync csv recordings/20261202053700
 o2sync scan | info | gatt      # exploration helpers;  o2sync raw 14  sends a raw command
 ```
 
+### Plotting
+
+`o2sync plot` (or `o2sync sync --report`) writes a self-contained HTML report — no plotting libraries needed — with
+summary statistics and SpO₂, pulse and motion charts per recording. Gaps mark samples where the finger was off,
+the dashed line marks 90 % SpO₂, and the page follows the system's light/dark theme:
+
+![Example o2sync report: a 30-minute recording with SpO₂ around 96–98 %, pulse 59–96 bpm and motion bars](docs/report.png)
+
 From Python:
 
 ```python
