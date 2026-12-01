@@ -9,3 +9,4 @@ dist/
 recordings/
 *.csv
 report.html
+!docs/report.html

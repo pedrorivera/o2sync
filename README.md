@@ -19,7 +19,9 @@ From a checkout, for development: `pip install -e ".[test]"`.
 distros). **Windows:** Windows 10/11 with Bluetooth LE. Smart App Control can block bleak's unsigned `winrt` module
 ("An Application Control policy has blocked this file") until it has vetted that version; it usually clears after a
 while. Installing with [constraints.txt](https://github.com/pedrorivera/o2sync/blob/main/constraints.txt)
-(`pip install -c constraints.txt o2sync`) pins the versions verified to work.
+(`pip install -c constraints.txt o2sync`) pins the versions verified to work. Smart App Control can also block
+the `o2sync.exe` launcher that pip generates; if running `o2sync` fails that way, use `python -m o2sync ...` instead,
+which takes the same arguments.
 
 ## Use
 
@@ -39,9 +41,9 @@ o2sync scan | info | gatt      # exploration helpers;  o2sync raw 14  sends a ra
 
 `o2sync plot` (or `o2sync sync --report`) writes a self-contained HTML report — no plotting libraries needed — with
 summary statistics and SpO₂, pulse and motion charts per recording. Gaps mark samples where the finger was off,
-the dashed line marks 90 % SpO₂, and the page follows the system's light/dark theme:
-
-![Example o2sync report: a 30-minute recording with SpO₂ around 96–98 %, pulse 59–96 bpm and motion bars](https://raw.githubusercontent.com/pedrorivera/o2sync/main/docs/report.png)
+the dashed line marks 90 % SpO₂, and the page follows the system's light/dark theme. See an
+[example report](https://github.com/pedrorivera/o2sync/blob/main/docs/report.html) from a 30-minute recording
+(download it and open it in a browser to see it rendered).
 
 From Python:
 
