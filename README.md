@@ -1,0 +1,71 @@
+# o2sync
+
+Download and plot recordings from Wellue / Viatom "O2" pulse oximeters over Bluetooth LE — no cable, no vendor app.
+Built and verified against a **Checkme O2 Max** (advertises as `O2M xxxxxx`); other devices speaking the same
+"Oxy" protocol (O2Ring, Checkme O2, SleepU, WearO2, KidsO2, BabyO2, Oxylink) are matched by name but untested.
+
+Uses [bleak](https://github.com/hbldh/bleak), so it runs on **Linux** (BlueZ) and **Windows** (WinRT), and should
+work on macOS.
+
+## Install
+
+```sh
+python -m venv .venv
+# Linux/macOS: . .venv/bin/activate      Windows: .venv\Scripts\activate
+pip install -e .            # add [plot] for matplotlib PNGs, [test] for pytest
+```
+
+**Linux:** needs BlueZ (`bluetoothctl` should work) and a user allowed to use D-Bus Bluetooth (default on desktop
+distros). **Windows:** Windows 10/11 with Bluetooth LE. Smart App Control can block bleak's unsigned `winrt` module
+("An Application Control policy has blocked this file") until it has vetted that version; it usually clears after a
+while. `pip install -c constraints.txt -e .` installs the versions verified to work.
+
+## Use
+
+Wake the oximeter (press its button), keep it close, and close the ViHealth app on your phone — the device accepts
+only one connection and only advertises for a short while after waking. It must not be recording.
+
+```sh
+o2sync sync                    # scan, fix the device clock, download new files to ./recordings
+o2sync sync --csv --report     # ...and write CSVs + recordings/report.html
+o2sync plot recordings         # HTML report of everything downloaded so far
+o2sync plot recordings --png pngs   # matplotlib PNGs (pip install -e .[plot])
+o2sync csv recordings/20261202053700
+o2sync scan | info | gatt      # exploration helpers;  o2sync raw 14  sends a raw command
+```
+
+From Python:
+
+```python
+import o2sync
+
+result = o2sync.sync("recordings")          # -> SyncResult
+for rec in result.recordings:               # newly downloaded o2sync.Recording objects
+    print(rec.summary())
+    print(rec.samples[0])                   # Sample(time, spo2, pulse, motion, vibration); None = invalid
+
+rec = o2sync.Recording.from_file("recordings/20261202053700")
+o2sync.save_html_report([rec], "report.html")
+```
+
+`sync()` never deletes anything from the device and skips files already present in the output folder. Files are
+saved unchanged under their device name (`yyyyMMddHHmmss`), the raw format other tools such as OSCAR import.
+The device keeps a rolling buffer and drops its oldest recordings by itself, so sync regularly.
+Pass `set_time=False` to leave the device clock alone or `address=` to skip scanning. An async variant, `o2sync.async_sync()`, and a lower-level `o2sync.O2Client` are available.
+
+## How it works
+
+See [PROTOCOL.md](PROTOCOL.md) for the BLE protocol and file format. Code layout:
+
+| Module | Purpose |
+|---|---|
+| `protocol.py` | framing, CRC-8, response reassembly |
+| `client.py` | `O2Client`: info, set time, list/read files |
+| `recording.py` | parser for file versions 3/5, CSV export |
+| `sync.py` | `sync()` / `async_sync()` |
+| `plot.py` | dependency-free HTML/SVG report; optional matplotlib |
+| `transport/` | minimal BLE interface + bleak implementation |
+
+Tests run without hardware against a simulated device: `pytest`.
+
+Not medical software. Readings are whatever the device recorded; don't use this for diagnosis.

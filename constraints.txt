@@ -1,0 +1,13 @@
+# Versions verified against a real Checkme O2 Max on Windows 11 (2026-12-01).
+# On Windows, Smart App Control judges the unsigned winrt-runtime module by reputation; a new version can be
+# blocked until it is vetted. Install with:  pip install -c constraints.txt -e .
+bleak==3.1.0
+winrt-runtime==4.2.1; sys_platform == "win32"
+winrt-Windows.Devices.Bluetooth==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Devices.Bluetooth.Advertisement==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Devices.Bluetooth.GenericAttributeProfile==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Devices.Enumeration==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Devices.Radios==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Foundation==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Foundation.Collections==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Storage.Streams==4!10.0.28000.2957; sys_platform == "win32"
