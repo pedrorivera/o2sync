@@ -10,15 +10,16 @@ work on macOS.
 ## Install
 
 ```sh
-python -m venv .venv
-# Linux/macOS: . .venv/bin/activate      Windows: .venv\Scripts\activate
-pip install -e .            # add [plot] for matplotlib PNGs, [test] for pytest
+pip install o2sync            # or "o2sync[plot]" for matplotlib PNG output
 ```
+
+From a checkout, for development: `pip install -e ".[test]"`.
 
 **Linux:** needs BlueZ (`bluetoothctl` should work) and a user allowed to use D-Bus Bluetooth (default on desktop
 distros). **Windows:** Windows 10/11 with Bluetooth LE. Smart App Control can block bleak's unsigned `winrt` module
 ("An Application Control policy has blocked this file") until it has vetted that version; it usually clears after a
-while. `pip install -c constraints.txt -e .` installs the versions verified to work.
+while. Installing with [constraints.txt](https://github.com/pedrorivera/o2sync/blob/main/constraints.txt)
+(`pip install -c constraints.txt o2sync`) pins the versions verified to work.
 
 ## Use
 
@@ -29,7 +30,7 @@ only one connection and only advertises for a short while after waking. It must 
 o2sync sync                    # scan, fix the device clock, download new files to ./recordings
 o2sync sync --csv --report     # ...and write CSVs + recordings/report.html
 o2sync plot recordings         # HTML report of everything downloaded so far
-o2sync plot recordings --png pngs   # matplotlib PNGs (pip install -e .[plot])
+o2sync plot recordings --png pngs   # matplotlib PNGs (pip install "o2sync[plot]")
 o2sync csv recordings/20261202053700
 o2sync scan | info | gatt      # exploration helpers;  o2sync raw 14  sends a raw command
 ```
@@ -40,7 +41,7 @@ o2sync scan | info | gatt      # exploration helpers;  o2sync raw 14  sends a ra
 summary statistics and SpO₂, pulse and motion charts per recording. Gaps mark samples where the finger was off,
 the dashed line marks 90 % SpO₂, and the page follows the system's light/dark theme:
 
-![Example o2sync report: a 30-minute recording with SpO₂ around 96–98 %, pulse 59–96 bpm and motion bars](docs/report.png)
+![Example o2sync report: a 30-minute recording with SpO₂ around 96–98 %, pulse 59–96 bpm and motion bars](https://raw.githubusercontent.com/pedrorivera/o2sync/main/docs/report.png)
 
 From Python:
 
@@ -63,7 +64,7 @@ Pass `set_time=False` to leave the device clock alone or `address=` to skip scan
 
 ## How it works
 
-See [PROTOCOL.md](PROTOCOL.md) for the BLE protocol and file format. Code layout:
+See [PROTOCOL.md](https://github.com/pedrorivera/o2sync/blob/main/PROTOCOL.md) for the BLE protocol and file format. Code layout:
 
 | Module | Purpose |
 |---|---|
@@ -77,3 +78,4 @@ See [PROTOCOL.md](PROTOCOL.md) for the BLE protocol and file format. Code layout
 Tests run without hardware against a simulated device: `pytest`.
 
 Not medical software. Readings are whatever the device recorded; don't use this for diagnosis.
+Not affiliated with Wellue or Viatom. MIT licensed — see [LICENSE](https://github.com/pedrorivera/o2sync/blob/main/LICENSE).

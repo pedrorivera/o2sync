@@ -4,18 +4,34 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "o2sync"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Download and plot recordings from Wellue/Viatom O2 oximeters (Checkme O2 Max, O2Ring, ...) over Bluetooth LE"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "pedrorivera" }]
+keywords = ["pulse oximeter", "spo2", "bluetooth low energy", "ble", "bleak", "wellue", "viatom",
+            "checkme o2", "o2ring", "sleep apnea", "oscar", "quantified self"]
 dependencies = ["bleak>=0.22"]
 classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
     "Operating System :: POSIX :: Linux",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: System :: Hardware",
 ]
+
+[project.urls]
+Homepage = "https://github.com/pedrorivera/o2sync"
+Source = "https://github.com/pedrorivera/o2sync"
+Issues = "https://github.com/pedrorivera/o2sync/issues"
+"Protocol notes" = "https://github.com/pedrorivera/o2sync/blob/main/PROTOCOL.md"
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.5"]
@@ -23,6 +39,9 @@ test = ["pytest>=7"]
 
 [project.scripts]
 o2sync = "o2sync.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "o2sync.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

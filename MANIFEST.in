@@ -1,0 +1,2 @@
+include LICENSE README.md PROTOCOL.md constraints.txt
+recursive-include tests *.py
