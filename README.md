@@ -45,7 +45,9 @@ the dashed line marks 90 % SpO₂, and the page follows the system's light/dark 
 [example report](https://github.com/pedrorivera/o2sync/blob/main/docs/report.html) from a 30-minute recording
 (download it and open it in a browser to see it rendered).
 
-From Python:
+![Example o2sync report: a 30-minute recording with SpO₂ around 96–98 %, pulse 59–96 bpm and motion bars](https://raw.githubusercontent.com/pedrorivera/o2sync/main/docs/report.png)
+
+### From Python
 
 ```python
 import o2sync
