@@ -26,6 +26,18 @@ class DeviceStatusError(O2Error):
         self.cmd, self.status = cmd, status
 
 
+#: User-facing alert/feedback settings -> (INFO key holding the current value, CONFIG key that changes it).
+#: Values are sent and reported as strings, like the device does ("1"/"0" for switches).
+SETTINGS: dict[str, tuple[str, str]] = {
+    "spo2_alert": ("OxiSwitch", "SetOxiSwitch"),
+    "spo2_threshold": ("CurOxiThr", "SetOxiThr"),
+    "hr_alert": ("HRSwitch", "SetHRSwitch"),
+    "hr_low": ("HRLowThr", "SetHRLowThr"),
+    "hr_high": ("HRHighThr", "SetHRHighThr"),
+    "vibration": ("CurMotor", "SetMotor"),
+}
+
+
 class O2Client:
     """Talks to one connected oximeter. Use as ``async with O2Client(transport) as c: await c.connect(addr)``."""
 
@@ -88,6 +100,29 @@ class O2Client:
     async def configure(self, **settings: str) -> None:
         """Send a CONFIG command, e.g. ``configure(SetOxiThr="90")``."""
         await self.request(Cmd.CONFIG, payload=json.dumps(settings, separators=(",", ":")).encode())
+
+    async def settings(self) -> dict[str, Optional[str]]:
+        """Current alert settings, keyed by the names in :data:`SETTINGS`."""
+        info = await self.info()
+        return {name: info.get(cur) for name, (cur, _) in SETTINGS.items()}
+
+    async def update_settings(self, **changes) -> dict[str, Optional[str]]:
+        """Change alert settings, e.g. ``update_settings(spo2_alert=False, spo2_threshold=88)``.
+
+        Each setting is sent as its own CONFIG command, then everything is read back; raises
+        :class:`O2Error` if the device did not take a value. Returns the settings read back.
+        """
+        unknown = set(changes) - set(SETTINGS)
+        if unknown:
+            raise ValueError(f"unknown setting(s): {', '.join(sorted(unknown))}")
+        wanted = {k: ("1" if v else "0") if isinstance(v, bool) else str(v) for k, v in changes.items()}
+        for name, value in wanted.items():
+            await self.configure(**{SETTINGS[name][1]: value})
+        now = await self.settings()
+        bad = {k: (v, now[k]) for k, v in wanted.items() if now[k] != v}
+        if bad:
+            raise O2Error("device did not apply: " + ", ".join(f"{k}={v!r} (reads {got!r})" for k, (v, got) in bad.items()))
+        return now
 
     async def set_time(self, when: Optional[dt.datetime] = None) -> None:
         when = when or dt.datetime.now()

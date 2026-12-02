@@ -40,6 +40,9 @@ class FakeOximeter:
         self.closed = False
         self.reading: str | None = None
         self.config_log: list[dict] = []
+        self.settings = {"OxiSwitch": "1", "CurOxiThr": "90", "HRSwitch": "0", "HRLowThr": "50",
+                         "HRHighThr": "120", "CurMotor": "60", "CurBuzzer": "60"}
+        self.ignored_keys: set[str] = set()  # CONFIG keys accepted but not applied
         self.commands: list[int] = []
         self._cb = None
         self._inbuf = bytearray()
@@ -92,13 +95,18 @@ class FakeOximeter:
     def _handle(self, cmd, block, payload):
         if cmd == Cmd.INFO:
             info = {"Model": "1642", "SoftwareVer": "1.7.1", "CurBAT": "92%", "FileVer": "5",
-                    "CurTIME": self._now().strftime("%Y-%m-%d,%H:%M:%S"), "FileList": ",".join(self.files)}
+                    "CurTIME": self._now().strftime("%Y-%m-%d,%H:%M:%S"), "FileList": ",".join(self.files), **self.settings}
             return 0, json.dumps(info).encode() + b"\0" * 8
         if cmd == Cmd.CONFIG:
             cfg = json.loads(payload)
             self.config_log.append(cfg)
             if "SetTIME" in cfg:
                 self.clock_offset = dt.datetime.strptime(cfg["SetTIME"], "%Y-%m-%d,%H:%M:%S") - dt.datetime.now()
+            setters = {"SetOxiSwitch": "OxiSwitch", "SetOxiThr": "CurOxiThr", "SetHRSwitch": "HRSwitch",
+                       "SetHRLowThr": "HRLowThr", "SetHRHighThr": "HRHighThr", "SetMotor": "CurMotor"}
+            for key, value in cfg.items():
+                if key in setters and key not in self.ignored_keys:
+                    self.settings[setters[key]] = value
             return 0, b""
         if cmd == Cmd.READ_START:
             if not payload.endswith(b"\0"):

@@ -17,6 +17,15 @@ def test_parse_v5():
     assert rec.pulse_stats() == (72, 72, 72)
 
 
+def test_below_90_header_fields():
+    # bytes 19..25 copied from a real Checkme O2 Max recording: 8 3%-drops, 5 4%-drops, 1 %, 50 s, 5 events
+    raw = bytearray(make_v5())
+    raw[19:26] = bytes([8, 5, 1, 50, 0, 5, 0xFF])
+    rec = Recording.from_bytes(bytes(raw))
+    assert (rec.drops_3pct, rec.drops_4pct) == (8, 5)
+    assert (rec.percent_below_90, rec.seconds_below_90, rec.events_below_90) == (1, 50, 5)
+
+
 def test_rejects_garbage():
     with pytest.raises(UnsupportedFormat):
         Recording.from_bytes(b"\x07" + bytes(60))

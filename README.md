@@ -34,8 +34,13 @@ o2sync sync --csv --report     # ...and write CSVs + recordings/report.html
 o2sync plot recordings         # HTML report of everything downloaded so far
 o2sync plot recordings --png pngs   # matplotlib PNGs (pip install "o2sync[plot]")
 o2sync csv recordings/20261202053700
+o2sync config                  # show the alert settings
+o2sync config --spo2-alert off # or e.g. --spo2-threshold 88, --hr-alert on --hr-low 45 --hr-high 130
 o2sync scan | info | gatt      # exploration helpers;  o2sync raw 14  sends a raw command
 ```
+
+`o2sync config` changes the device's own vibration alerts. It reads every value back and reports an error if the
+device didn't apply it.
 
 ### Plotting
 

@@ -6,7 +6,7 @@ Layout (little-endian), verified on a Checkme O2 Max (FileVer 5):
   9  file size u32      13 duration in seconds u16
   17 SpO2 average       18 SpO2 minimum
   19 3% drops           20 4% drops
-  21 seconds < 90% u16  23 events < 90%       24 percent of time < 90%
+  21 percent of time < 90%   22 seconds < 90% u16   24 events (dips) < 90%
   25 O2 score x10 (0xFF = not computed)       26 steps u32
   40.. records of 5 bytes: spo2 u8, pulse u16, motion u8, vibration u8
 Invalid samples have spo2 0xFF / pulse 0xFFFF.
@@ -94,8 +94,8 @@ class Recording:
         return cls(
             name=name, version=version, mode=raw[1], start=start, duration=duration, interval=interval,
             spo2_avg=raw[17], spo2_min=raw[18], drops_3pct=raw[19], drops_4pct=raw[20],
-            seconds_below_90=struct.unpack_from("<H", raw, 21)[0], events_below_90=raw[23],
-            percent_below_90=raw[24], o2_score=None if raw[25] == 0xFF else raw[25] / 10,
+            seconds_below_90=struct.unpack_from("<H", raw, 22)[0], events_below_90=raw[24],
+            percent_below_90=raw[21], o2_score=None if raw[25] == 0xFF else raw[25] / 10,
             steps=struct.unpack_from("<I", raw, 26)[0], samples=samples, raw=bytes(raw),
         )
 

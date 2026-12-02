@@ -12,7 +12,7 @@ from .recording import Recording, Sample, UnsupportedFormat
 from .sync import DeviceNotFound, SyncResult, async_sync, find_device, sync
 from .transport import make_transport
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "sync", "async_sync", "SyncResult", "find_device", "DeviceNotFound",

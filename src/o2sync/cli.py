@@ -1,4 +1,4 @@
-"""Command line interface: ``o2sync scan | info | sync | plot | csv | raw | gatt``."""
+"""Command line interface: ``o2sync scan | info | config | sync | plot | csv | raw | gatt``."""
 from __future__ import annotations
 
 import argparse
@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .client import O2Client
+from .client import SETTINGS, O2Client, O2Error
 from .plot import plot_matplotlib, save_html_report
 from .protocol import Cmd
 from .recording import Recording, UnsupportedFormat
@@ -70,6 +70,46 @@ async def _cmd_info(args) -> int:
     async def go(c: O2Client):
         print(json.dumps(await c.info(), indent=2))
     return await _with_client(args, go)
+
+
+def _print_settings(s: dict) -> None:
+    onoff = {"1": "on", "0": "off"}
+    print(f"SpO2 alert:  {onoff.get(s['spo2_alert'], s['spo2_alert'])}, below {s['spo2_threshold']}%")
+    print(f"pulse alert: {onoff.get(s['hr_alert'], s['hr_alert'])}, outside {s['hr_low']}-{s['hr_high']} bpm")
+    print(f"vibration:   {s['vibration']}")
+
+
+async def _cmd_config(args) -> int:
+    changes = {k: getattr(args, k) for k in SETTINGS if getattr(args, k, None) is not None}
+
+    async def go(c: O2Client):
+        if changes:
+            _print_settings(await c.update_settings(**changes))
+            print("applied: " + ", ".join(f"{k}={v}" for k, v in changes.items()))
+        else:
+            _print_settings(await c.settings())
+    try:
+        return await _with_client(args, go)
+    except O2Error as e:
+        print(e, file=sys.stderr)
+        return 1
+
+
+def _onoff(s: str) -> bool:
+    if s.lower() in ("on", "1", "yes", "true"):
+        return True
+    if s.lower() in ("off", "0", "no", "false"):
+        return False
+    raise argparse.ArgumentTypeError("expected on or off")
+
+
+def _int_range(lo: int, hi: int):
+    def parse(s: str) -> int:
+        v = int(s)
+        if not lo <= v <= hi:
+            raise argparse.ArgumentTypeError(f"must be between {lo} and {hi}")
+        return v
+    return parse
 
 
 async def _cmd_raw(args) -> int:
@@ -152,6 +192,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--all", action="store_true", help="show every BLE device")
     ble(sub.add_parser("info", help="print device info JSON"))
     ble(sub.add_parser("gatt", help="dump the GATT table"))
+    p = ble(sub.add_parser("config", help="show or change alert settings (no options = show)"))
+    p.add_argument("--spo2-alert", dest="spo2_alert", type=_onoff, metavar="on|off", help="low-SpO2 alert")
+    p.add_argument("--spo2-threshold", dest="spo2_threshold", type=_int_range(70, 99), metavar="PCT",
+                   help="alert when SpO2 drops below this")
+    p.add_argument("--hr-alert", dest="hr_alert", type=_onoff, metavar="on|off", help="pulse-rate alert")
+    p.add_argument("--hr-low", dest="hr_low", type=_int_range(30, 250), metavar="BPM")
+    p.add_argument("--hr-high", dest="hr_high", type=_int_range(30, 250), metavar="BPM")
+    p.add_argument("--vibration", type=_int_range(0, 100), metavar="LEVEL", help="vibration strength (device default 60)")
     p = ble(sub.add_parser("raw", help="send a raw protocol command (exploration)"))
     p.add_argument("cmd", help="command byte in hex, e.g. 14")
     p.add_argument("--block", type=int, default=0)
@@ -178,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "csv":
             return _cmd_csv(args)
         return asyncio.run({"scan": _cmd_scan, "info": _cmd_info, "gatt": _cmd_gatt,
-                            "raw": _cmd_raw, "sync": _cmd_sync}[args.cmd](args))
+                            "raw": _cmd_raw, "sync": _cmd_sync, "config": _cmd_config}[args.cmd](args))
     except (DeviceNotFound, BackendUnavailable) as e:
         print(e, file=sys.stderr)
         return 1

@@ -27,6 +27,9 @@ CRC-8: poly 0x07, init 0, no reflection, no xorout, over all preceding bytes. Se
 |---|---|---|
 | 0x14 | INFO → JSON (incl. `FileList`, comma-separated) | verified |
 | 0x16 | CONFIG, JSON payload e.g. `{"SetTIME":"YYYY-MM-DD,HH:MM:SS"}` (local time) — frame is 41 bytes, sent in 20-byte writes | verified |
+| 0x16 | CONFIG `{"SetOxiSwitch":"0"}` turns the low-SpO2 alert off; INFO `OxiSwitch` reads back `"0"` | verified |
+| 0x16 | CONFIG `{"SetOxiThr":"90"}` (SpO2 alert threshold, as a string) — accepted; INFO `CurOxiThr` reads it | verified (same value only) |
+| 0x16 | CONFIG `SetHRSwitch` / `SetHRLowThr` / `SetHRHighThr` / `SetMotor` ↔ INFO `HRSwitch` / `HRLowThr` / `HRHighThr` / `CurMotor` | unverified |
 | 0x03 | READ_START, payload = filename + `\0` → u32 file size | verified |
 | 0x04 | READ_CONTENT, header `block` = chunk index 0,1,2… → 512-byte chunks (last one shorter) | verified |
 | 0x05 | READ_END | verified |
@@ -34,7 +37,7 @@ CRC-8: poly 0x07, init 0, no reflection, no xorout, over all preceding bytes. Se
 | 0x15 | PING | unverified |
 | 0x18 | FACTORY RESET — **do not send** | unverified |
 
-## Recording file format — FileVer 5 (verified on one 30-min recording; parser: `src/o2sync/recording.py`)
+## Recording file format — FileVer 5 (verified on a 30-min and a 56-min recording; parser: `src/o2sync/recording.py`)
 - Filenames in `FileList` are `yyyyMMddHHmmss` (start time in **device clock**), no prefix, no extension.
 - 40-byte little-endian header:
 
@@ -47,10 +50,12 @@ CRC-8: poly 0x07, init 0, no reflection, no xorout, over all preceding bytes. Se
 | 13 | duration s u16 | 1824 |
 | 17/18 | SpO2 avg / min | 97 / 95 (matches samples) |
 | 19/20 | 3 % / 4 % drop events | 0 / 0 |
-| 21 | seconds < 90 % u16; 23 events < 90 %; 24 % < 90 % | 0 |
+| 21 | % of time < 90 % (rounded down) | 1 (1.5 %) |
+| 22 | seconds < 90 % u16 | 50 (= 25 samples × 2 s) |
+| 24 | events (separate dips) < 90 % | 5 |
 | 25 | "O2 score" ×10 — `0xFF` here, likely "not computed" for a short recording | — |
 | 26 | steps u32 | 0 |
-| 30 | probably average pulse (unverified, OSCAR hint) | 0x47 = 71 |
+| 30 | average pulse (matches the samples' mean in two recordings) | 0x47 = 71, 0x23 = 35 |
 
 - Records: 5 bytes from offset 40: `spo2 u8, pulse u16, motion u8, vibration u8`. Invalid = spo2 `0xFF`, pulse `0xFFFF`
   (the last 5 records, after the finger came off). Interval = duration / records = **2.0 s**, no duplicate pairs.
