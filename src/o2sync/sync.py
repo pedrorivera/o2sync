@@ -15,8 +15,9 @@ from .transport import Advertisement, Transport, make_transport
 
 log = logging.getLogger(__name__)
 
-# Device-name prefixes of oximeters that speak the "Oxy" protocol. "O2M" = Checkme O2 Max.
-OXY_NAME_PREFIXES = ("O2M", "O2Ring", "O2 ", "Checkme_O2", "CheckO2", "SleepU", "SleepO2", "WearO2",
+# Device-name prefixes of oximeters that speak the "Oxy" protocol. "O2M" = Checkme O2 Max,
+# "Band-WU" = Checkme O2 Ultra.
+OXY_NAME_PREFIXES = ("O2M", "Band-WU", "O2Ring", "O2 ", "Checkme_O2", "CheckO2", "SleepU", "SleepO2", "WearO2",
                      "KidsO2", "BabyO2", "Oxylink")
 
 Reporter = Callable[[str], None]

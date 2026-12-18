@@ -60,6 +60,40 @@ CRC-8: poly 0x07, init 0, no reflection, no xorout, over all preceding bytes. Se
 - Records: 5 bytes from offset 40: `spo2 u8, pulse u16, motion u8, vibration u8`. Invalid = spo2 `0xFF`, pulse `0xFFFF`
   (the last 5 records, after the finger came off). Interval = duration / records = **2.0 s**, no duplicate pairs.
 
+## Checkme O2 Ultra (verified on one device, macOS / bleak)
+- Advertises as `Band-WU <last 4 of SN>`, e.g. `Band-WU 1234`. Same GATT table and the same Oxy service as the O2 Max;
+  INFO, CONFIG `SetTIME`, READ_START / READ_CONTENT / READ_END work unchanged.
+- INFO: Model `1642` (same as the O2 Max), SW `0.0.0`, HW `AA`, bootloader `1.0.2.0`, SPCPVer `1.10`.
+  **INFO reports FileVer `5`, but the files it writes start with `06` (1 s mode) or `03` (4 s mode)** — see below.
+  Extra keys not seen on the O2 Max INFO above: `CurBuzzer`, `LightingMode`.
+- Per the vendor manual: stores 4 recordings (the 5th overwrites the oldest), does not save recordings shorter
+  than 1 minute, sampling interval selectable 1 s / 4 s.
+
+## Recording file format — Checkme O2 Ultra (verified on an 8 h 20 min and a 4 min recording at 1 s, and an 11 min recording at 4 s; parser: `src/o2sync/recording.py`)
+- **The version byte does not identify the layout.** The Ultra writes `06` in 1 s mode and `03` in 4 s mode, both
+  with the 3-byte records below; `03` is otherwise the 5-byte layout. The parser picks the record size (3 or 5) for
+  which duration / records is 1, 2 or 4 s — exactly one of the two fits for every file seen so far.
+- Same filenames and the same 40-byte header as FileVer 5. Checked against the ViHealth app's summary screen for the
+  same recording: file size (9), duration (13), SpO2 avg / min (17/18), 3 % / 4 % drops (19/20), % and seconds
+  < 90 % (21, 22), O2 score ×10 (25; `0xFF` on the 4-minute recording) and average pulse (30) all match.
+  Byte 30 is the mean pulse **truncated**, not rounded (samples' mean 77.94 → stored and shown as 77).
+- Records: **3 bytes** from offset 40: `spo2 u8, pulse u8, flags u8`. Invalid = spo2 `0xFF`, pulse `0xFF`
+  (after the sensor came off; also three samples each time it was taken off and put back mid-recording in the
+  4 s file). Interval = duration / records = **1.0 s** or **4.0 s**; duration is exactly records × interval.
+- `flags` bits 0–6: motion. ViHealth's CSV export shows exactly twice the stored value, so the parser doubles it.
+  `flags` bit 7: "O2 Reminder" (low-SpO2 vibration) fired on this sample; reported as `vibration` = 1.
+- Compared with ViHealth's CSV exports of all three recordings (29 996, 265 and 163 rows): every row identical in
+  time, SpO2, pulse, motion and O2 Reminder. ViHealth, like the parser, stamps row *i* as start + *i* × interval.
+- Unverified: where the "PR Reminder" (pulse-rate alert) flag is stored — possibly `flags` bit 6; no recording with
+  one has been examined, and if it is bit 6 the motion value would be off for that sample. Whether ViHealth also
+  doubles motion for FileVer 5.
+- Timing oddity, unexplained: two short recordings made back to back carry overlapping times (10:14:03 + 265 s and
+  10:16:41 + 652 s) although the device clock matched the host at both syncs; ViHealth shows the same overlap. In
+  the second one the sensor was off the finger for about a minute, twice, but only three invalid samples (12 s)
+  were stored each time, so off-finger time may not be recorded in full.
+- Seen once: the device buzzed during a short recording whose file has no reminder flag set, so not every
+  vibration is necessarily logged.
+
 ## Windows note
 Smart App Control initially blocked bleak's unsigned `winrt` extension on this PC and allowed it later, presumably
 after a reputation lookup. Working versions are pinned in `constraints.txt`. (An earlier in-memory-compiled C# WinRT

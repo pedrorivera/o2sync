@@ -3,7 +3,7 @@ import datetime as dt
 
 import pytest
 
-from fakes import FakeOximeter, make_v5
+from fakes import FakeOximeter, make_v5, make_v6
 from o2sync import DeviceStatusError, O2Client, async_sync
 from o2sync.protocol import Cmd
 
@@ -58,3 +58,10 @@ def test_device_error_status():
 
     with pytest.raises(DeviceStatusError):
         run(go())
+
+
+def test_sync_finds_checkme_o2_ultra_and_parses_v6(tmp_path):
+    dev = FakeOximeter({"20261217223022": make_v6()}, name="Band-WU 1234")
+    res = run(async_sync(tmp_path, transport=dev, report=lambda m: None))
+    assert [r.version for r in res.downloaded] == [6]
+    assert (tmp_path / "20261217223022").read_bytes() == make_v6()

@@ -1,11 +1,12 @@
 # o2sync
 
 Download and plot recordings from Wellue / Viatom "O2" pulse oximeters over Bluetooth LE — no cable, no vendor app.
-Built and verified against a **Checkme O2 Max** (advertises as `O2M xxxxxx`); other devices speaking the same
-"Oxy" protocol (O2Ring, Checkme O2, SleepU, WearO2, KidsO2, BabyO2, Oxylink) are matched by name but untested.
+Built and verified against a **Checkme O2 Max** (advertises as `O2M xxxxxx`) and a **Checkme O2 Ultra**
+(advertises as `Band-WU xxxx`); other devices speaking the same "Oxy" protocol (O2Ring, Checkme O2, SleepU, WearO2,
+KidsO2, BabyO2, Oxylink) are matched by name but untested.
 
-Uses [bleak](https://github.com/hbldh/bleak), so it runs on **Linux** (BlueZ) and **Windows** (WinRT), and should
-work on macOS.
+Uses [bleak](https://github.com/hbldh/bleak), so it runs on **Linux** (BlueZ), **Windows** (WinRT) and **macOS**
+(CoreBluetooth; verified there with the Checkme O2 Ultra).
 
 ## Install
 
@@ -79,7 +80,7 @@ See [PROTOCOL.md](https://github.com/pedrorivera/o2sync/blob/main/PROTOCOL.md) f
 |---|---|
 | `protocol.py` | framing, CRC-8, response reassembly |
 | `client.py` | `O2Client`: info, set time, list/read files |
-| `recording.py` | parser for file versions 3/5, CSV export |
+| `recording.py` | parser for the O2 Max and O2 Ultra file layouts, CSV export |
 | `sync.py` | `sync()` / `async_sync()` |
 | `plot.py` | dependency-free HTML/SVG report; optional matplotlib |
 | `transport/` | minimal BLE interface + bleak implementation |

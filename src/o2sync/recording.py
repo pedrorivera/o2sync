@@ -1,4 +1,4 @@
-"""Parser for O2 recording files as stored on the device (file format versions 3 and 5).
+"""Parser for O2 recording files as stored on the device (file format versions 3, 5 and 6).
 
 Layout (little-endian), verified on a Checkme O2 Max (FileVer 5):
   0  version u8         1  mode u8 (0 = sleep)
@@ -10,6 +10,16 @@ Layout (little-endian), verified on a Checkme O2 Max (FileVer 5):
   25 O2 score x10 (0xFF = not computed)       26 steps u32
   40.. records of 5 bytes: spo2 u8, pulse u16, motion u8, vibration u8
 Invalid samples have spo2 0xFF / pulse 0xFFFF.
+
+Checkme O2 Ultra, verified against the ViHealth CSV export of the same recording:
+same 40-byte header, then records of 3 bytes: spo2 u8, pulse u8, flags u8.
+  flags bits 0-6  motion in half units (ViHealth shows twice the stored value)
+  flags bit 7     O2 reminder (vibration) fired on this sample
+Invalid samples have spo2 0xFF / pulse 0xFF.
+
+The version byte does not identify the record layout: the Ultra writes 6 in 1 s mode and 3 in 4 s mode,
+both with 3-byte records, while 3 and 5 otherwise mean 5-byte records. The record size is therefore the
+one that makes duration / records a known sampling interval (1, 2 or 4 s).
 """
 from __future__ import annotations
 
@@ -22,7 +32,19 @@ from typing import Optional
 
 HEADER_SIZE = 40
 RECORD_SIZE = 5
-SUPPORTED_VERSIONS = (3, 5)
+RECORD_SIZE_COMPACT = 3  # Checkme O2 Ultra
+SUPPORTED_VERSIONS = (3, 5, 6)
+INTERVALS = (1, 2, 4)  # seconds
+
+
+def _record_size(version: int, body_len: int, duration: int) -> int:
+    """Record size whose sample count gives a known interval; the usual size for the version if neither does."""
+    usual = RECORD_SIZE_COMPACT if version == 6 else RECORD_SIZE
+    for size in (usual, RECORD_SIZE + RECORD_SIZE_COMPACT - usual):
+        n, rest = divmod(body_len, size)
+        if n and not rest and any(abs(duration / n - step) < 0.05 for step in INTERVALS):
+            return size
+    return usual
 
 
 class UnsupportedFormat(ValueError):
@@ -77,13 +99,18 @@ class Recording:
             raise UnsupportedFormat(f"{name or 'file'}: bad start time in header ({e})") from None
         duration = struct.unpack_from("<H", raw, 13)[0]
         body = raw[HEADER_SIZE:]
-        n = len(body) // RECORD_SIZE
+        record_size = _record_size(version, len(body), duration)
+        n = len(body) // record_size
         interval = duration / n if n else 0.0
         if interval and abs(interval - round(interval)) < 0.05:
             interval = float(round(interval))
         samples = []
         for i in range(n):
-            spo2, pulse, motion, vib = struct.unpack_from("<BHBB", body, i * RECORD_SIZE)
+            if record_size == RECORD_SIZE_COMPACT:
+                spo2, pulse, flags = struct.unpack_from("<BBB", body, i * record_size)
+                motion, vib = (flags & 0x7F) * 2, flags >> 7
+            else:
+                spo2, pulse, motion, vib = struct.unpack_from("<BHBB", body, i * record_size)
             samples.append(Sample(
                 time=start + dt.timedelta(seconds=i * interval),
                 spo2=None if spo2 == 0xFF else spo2,

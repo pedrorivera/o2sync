@@ -24,6 +24,22 @@ def make_v5(start=dt.datetime(2026, 12, 2, 5, 37), samples=None, interval=2) -> 
     return bytes(hdr) + body
 
 
+def make_v6(start=dt.datetime(2026, 12, 17, 22, 30, 22), samples=None, interval=1) -> bytes:
+    """Checkme O2 Ultra file: 3-byte records (spo2, pulse, flags); flags = motion/2 | 0x80 if the O2 reminder fired.
+    Like the device, the version byte is 6 in 1 s mode and 3 in 4 s mode."""
+    samples = samples if samples is not None else [(94, 85, 2)] * 8 + [(89, 89, 0x80)] + [(0xFF, 0xFF, 0)] * 2
+    body = b"".join(struct.pack("<BBB", *s) for s in samples)
+    valid = [s[0] for s in samples if s[0] != 0xFF] or [0]
+    hdr = bytearray(40)
+    hdr[0], hdr[1] = (3 if interval == 4 else 6), 0
+    struct.pack_into("<HBBBBB", hdr, 2, start.year, start.month, start.day, start.hour, start.minute, start.second)
+    struct.pack_into("<I", hdr, 9, 40 + len(body))
+    struct.pack_into("<H", hdr, 13, len(samples) * interval)
+    hdr[17], hdr[18] = round(sum(valid) / len(valid)), min(valid)
+    hdr[25] = 0xFF
+    return bytes(hdr) + body
+
+
 class FakeOximeter:
     """Implements the Transport interface by emulating the device's responses."""
 
